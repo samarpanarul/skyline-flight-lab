@@ -24,7 +24,7 @@ See [engine-health-rul/README.md](engine-health-rul/README.md). The NASA dataset
 
 ## Licence and data
 
-- **No licence has been chosen yet.** Until one is added, the code is not licensed for reuse by others.
+- **Code:** MIT licence. See [LICENSE](LICENSE).
 - The C-MAPSS dataset comes from NASA. Check its licence on the [NASA dataset page](https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data) before reuse.
-- The plane icon in the logo is adapted from Google's Material Icons (Apache License 2.0). A notice is in `site/index.html`.
+- The plane icon in the logo is adapted from Google's Material Icons (Apache License 2.0). A notice is in `site/index.html`, and the full Apache 2.0 text is in [THIRD_PARTY/APACHE-2.0.txt](THIRD_PARTY/APACHE-2.0.txt).
 - Photos are not included. The diagrams are original drawings.
