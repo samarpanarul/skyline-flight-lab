@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight simulator · Skyline Flight Lab</title>
+<style>
+  :root { --blue-900:#07224a; --blue-700:#0b3a7a; --blue-500:#1f6fd1; --blue-300:#7fb2ff; --blue-100:#e8f1ff; --white:#fff; --ink:#0d1b2e; --muted:#5b6b82; --line:#d8e3f3; --green:#1a9e5c; --amber:#e89a0c; --red:#d63b2f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#f3f8ff; -webkit-font-smoothing:antialiased; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 22px; background:var(--white); border-bottom:1px solid var(--line); }
+  header a { color:var(--blue-500); font-weight:600; text-decoration:none; }
+  header h1 { font-size:18px; margin:0; color:var(--blue-900); }
+  .wrap { display:grid; grid-template-columns: 1.1fr 1fr; gap:16px; padding:16px; }
+  .panel { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:14px; min-width:0; }
+  .panel h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:10px; }
+  .controls label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  select, input[type=range] { font:inherit; padding:7px 8px; border:1px solid var(--line); border-radius:8px; background:var(--white); color:var(--ink); }
+  button { font-family:inherit; font-size:14px; font-weight:600; background:var(--blue-500); color:#fff; border:0; border-radius:9px; padding:9px 14px; cursor:pointer; transition: background .2s, transform .1s; }
+  button:hover { background:var(--blue-700); }
+  button:active { transform: scale(.98); }
+  button.ghost { background:var(--blue-100); color:var(--blue-700); }
+  #engineView { width:100%; height:430px; border-radius:10px; background:#0e1a2c; display:block; touch-action:none; }
+  .partbar { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .partbar select { flex:1; min-width:200px; }
+  .legend { font-size:13px; color:var(--muted); margin-top:8px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:middle; margin:0 4px 0 10px; }
+  #map { width:100%; height:260px; border-radius:10px; background:#eef5ff; display:block; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:10px; }
+  .gauge { background:var(--blue-100); border-radius:10px; padding:9px; }
+  .gauge small { display:block; color:var(--muted); font-size:12px; }
+  .gauge b { font-size:20px; font-variant-numeric: tabular-nums; color:var(--blue-900); }
+  .phase { display:inline-block; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600; color:#fff; background:var(--blue-500); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  .note { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+  .toolbar select { flex:1; min-width:180px; }
+  .slider { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .slider input { width:140px; }
+  .st { font-weight:700; }
+  .st.PASS { color: var(--green); } .st.CHECK { color: var(--amber); } .st.FAIL { color: var(--red); }
+  .scroll { max-height:240px; overflow:auto; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
+  .scroll table { font-size:12px; }
+  #loadReport h3 { font-size:14px; color:var(--blue-900); margin:12px 0 6px; }
+  details summary { cursor:pointer; color:var(--blue-500); margin-top:8px; }
+  .learn { background:var(--white); border-top:1px solid var(--line); padding:40px 0; }
+  .learn-wrap { width:min(1120px, 92vw); margin:0 auto; }
+  .learn-title { color:var(--blue-900); font-size:28px; margin:0 0 6px; }
+  .learn-intro { color:var(--muted); margin:0 0 22px; }
+  .learn-sub { color:var(--blue-900); margin:30px 0 10px; font-size:18px; }
+  .learn-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .article { border:1px solid var(--line); border-radius:14px; padding:18px; background:var(--white); }
+  .article h3 { margin:6px 0 10px; color:var(--blue-900); font-size:18px; }
+  .article svg { width:100%; height:auto; border-radius:10px; margin-bottom:10px; }
+  .article p { font-size:15px; color:var(--ink); margin:8px 0; }
+  .article .src { font-size:13px; color:var(--muted); }
+  .article a, .links a { color:var(--blue-500); }
+  .links { padding-left:18px; color:var(--ink); }
+  .links li { margin:6px 0; }
+  @media (max-width: 760px) { .learn-grid { grid-template-columns:1fr; } }
+  .quick { background:var(--white); border-bottom:1px solid var(--line); padding:14px 22px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:14px; align-items:center; }
+  .quick-steps { display:grid; grid-template-columns:repeat(3, minmax(200px, 1fr)); gap:12px; flex:1; font-size:14px; color:var(--ink); }
+  .quick-steps div { background:var(--blue-100); border-radius:10px; padding:10px 12px; }
+  .quick-steps .num { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--blue-500); color:#fff; font-size:12px; margin-right:6px; }
+  .quick-links { display:flex; flex-direction:column; gap:8px; font-size:14px; }
+  .quick-links a { color:var(--blue-500); }
+  .btn-dl { display:inline-block; background:var(--blue-500); color:#fff !important; padding:10px 14px; border-radius:9px; font-weight:600; text-decoration:none; }
+  .btn-dl:hover { background:var(--blue-700); }
+  @media (max-width: 980px) { .quick-steps { grid-template-columns:1fr; } }
+  @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } #engineView { height: 340px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <h1>Flight simulator</h1>
+  <a href="index.html">← Back to home</a>
+</header>
+
+<section class="quick" aria-label="How to use this page">
+  <div class="quick-steps">
+    <div><span class="num">1</span> Pick a route and an engine above the flight panel.</div>
+    <div><span class="num">2</span> Press <b>Start flight</b> and watch the instruments and map.</div>
+    <div><span class="num">3</span> Click any part in the engine to see its load and what it does. Use the toolbar to zoom or run a load test.</div>
+  </div>
+  <div class="quick-links">
+    <a class="btn-dl" href="engine-ideas-for-companies.md" download>Download: engine ideas for companies (.md)</a>
+    <a href="#learn">Learn how the engine works ↓</a>
+  </div>
+</section>
+
+<div class="wrap">
+  <!-- Left: engine viewer -->
+  <section class="panel">
+    <h2>Engine (every part can be inspected)</h2>
+    <div class="toolbar">
+      <select id="colourMode" aria-label="Colour mode">
+        <option value="component">Colour by component</option>
+        <option value="stress">Live load (stress estimate)</option>
+        <option value="health">Colour by health</option>
+      </select>
+      <button class="ghost" id="zoomIn" type="button">Zoom in</button>
+      <button class="ghost" id="zoomOut" type="button">Zoom out</button>
+      <button class="ghost" id="resetView" type="button">Reset view</button>
+      <label class="slider">Pull apart <input id="explode" type="range" min="0" max="100" value="0" aria-label="Pull engine parts apart"></label>
+      <button id="loadTest" type="button">Run load test</button>
+    </div>
+    <canvas id="engineView"></canvas>
+    <div class="partbar">
+      <select id="partSelect" aria-label="Select engine part"></select>
+      <button class="ghost" id="clearPart" type="button">Clear</button>
+    </div>
+    <div class="legend">Health colour:
+      <span class="dot" style="background:var(--green)"></span>Healthy
+      <span class="dot" style="background:var(--amber)"></span>Watch
+      <span class="dot" style="background:var(--red)"></span>Maintain soon
+    </div>
+    <div id="partInfo" class="note">Click a part in the model or choose one from the list.</div>
+    <div id="loadReport" class="note">Run a load test to check every part against its limit.</div>
+  </section>
+
+  <!-- Right: flight -->
+  <section class="panel">
+    <h2>Flight</h2>
+    <div class="controls">
+      <label>From
+        <select id="from"></select>
+      </label>
+      <label>To
+        <select id="to"></select>
+      </label>
+      <label>Engine (FD001 test engine)
+        <select id="engine"></select>
+      </label>
+      <label>Speed
+        <select id="speed">
+          <option value="1">1× real time</option>
+          <option value="10">10×</option>
+          <option value="60" selected>60×</option>
+          <option value="300">300×</option>
+        </select>
+      </label>
+    </div>
+    <div class="controls">
+      <button id="startBtn" type="button">Start flight</button>
+      <button class="ghost" id="pauseBtn" type="button">Pause</button>
+      <button class="ghost" id="resetBtn" type="button">Reset</button>
+      <span class="phase" id="phase">Ready</span>
+    </div>
+
+    <canvas id="map" aria-label="Route map"></canvas>
+
+    <div class="grid">
+      <div class="gauge"><small>Altitude</small><b id="alt">0 ft</b></div>
+      <div class="gauge"><small>Airspeed</small><b id="ias">0 kt</b></div>
+      <div class="gauge"><small>Vertical speed</small><b id="vs">0 ft/min</b></div>
+      <div class="gauge"><small>Heading</small><b id="hdg">–</b></div>
+      <div class="gauge"><small>Throttle</small><b id="thr">0%</b></div>
+      <div class="gauge"><small>Thrust (both engines)</small><b id="thrust">0 kN</b></div>
+      <div class="gauge"><small>Engine power</small><b id="power">0 MW</b></div>
+      <div class="gauge"><small>Fuel left</small><b id="fuel">–</b></div>
+      <div class="gauge"><small>Distance to go</small><b id="dist">–</b></div>
+    </div>
+    <p class="note" id="clock">Flight time 00:00:00</p>
+
+    <h2 style="margin-top:16px">Test flight log</h2>
+    <table>
+      <thead><tr><th>Route</th><th>Duration</th><th>Max alt</th><th>Fuel used</th><th>Engine</th></tr></thead>
+      <tbody id="log"><tr><td colspan="5" class="note">No test flights yet. Complete a flight to record one.</td></tr></tbody>
+    </table>
+    <p class="note">Physics: a point-mass model using the standard atmosphere, lift, drag, thrust, weight, rolling friction and fuel flow. Aircraft values are generic and illustrative, not a manufacturer model. Engine health reduces available thrust slightly. The map shows the route only, with no coastlines.</p>
+  </section>
+</div>
+
+<section class="learn" id="learn">
+  <div class="learn-wrap">
+    <h2 class="learn-title">Learn how the engine works</h2>
+    <p class="learn-intro">Short guides, diagrams and sources. The diagrams are original drawings made for this site, not photographs.</p>
+
+    <div class="learn-grid">
+      <article class="article">
+        <h3>1. How a turbofan works</h3>
+        <svg viewBox="0 0 760 230" role="img" aria-label="Turbofan schematic showing fan, bypass duct, compressor, combustor, turbine and exhaust">
+          <rect x="0" y="0" width="760" height="230" fill="#f3f8ff"/>
+          <path d="M60 60 Q120 20 260 22 L560 40 Q640 60 700 92 L700 138 Q640 170 560 182 L260 200 Q120 202 60 170 Z" fill="none" stroke="#1f6fd1" stroke-width="3"/>
+          <path d="M120 74 Q180 66 260 74 L560 90 L560 140 L260 156 Q180 162 120 150 Z" fill="#dbe9ff" stroke="#0b3a7a" stroke-width="2"/>
+          <ellipse cx="128" cy="112" rx="18" ry="66" fill="#7fb2ff" stroke="#0b3a7a" stroke-width="2"/>
+          <rect x="258" y="84" width="120" height="56" fill="#b6cff5" stroke="#0b3a7a" stroke-width="2"/>
+          <rect x="378" y="92" width="72" height="40" fill="#f97316" opacity=".85"/>
+          <rect x="450" y="88" width="90" height="48" fill="#ef4444" opacity=".75"/>
+          <path d="M700 100 L752 112 L700 124 Z" fill="#7c3aed"/>
+          <path d="M140 226 L560 226" stroke="#5b6b82" stroke-width="2" marker-end="url(#ar)"/>
+          <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#5b6b82"/></marker></defs>
+          <g font-family="system-ui, sans-serif" font-size="13" fill="#0d1b2e">
+            <text x="108" y="16">Fan</text>
+            <text x="250" y="14">Bypass air (around the core)</text>
+            <text x="280" y="160">Compressor</text>
+            <text x="370" y="80">Combustor</text>
+            <text x="460" y="150">Turbine</text>
+            <text x="670" y="150">Exhaust</text>
+            <text x="250" y="212">Airflow in</text>
+          </g>
+        </svg>
+        <p>Air enters at the front. The fan pushes most of it around the outside of the core, and that bypass air makes most of the thrust. The rest passes through the compressor, where it is squeezed, then the combustor, where fuel burns, and then the turbine. The turbine drives the compressor and the fan through shafts, and the hot gas leaves through the exhaust.</p>
+        <p class="src">Source: <a href="https://www.grc.nasa.gov/www/K-12/BGP/turbfan.html" target="_blank" rel="noopener">NASA Glenn Beginner's Guide: turbofan</a></p>
+      </article>
+
+      <article class="article">
+        <h3>2. Bypass ratio</h3>
+        <svg viewBox="0 0 760 200" role="img" aria-label="Diagram comparing bypass air and core air">
+          <rect x="0" y="0" width="760" height="200" fill="#f3f8ff"/>
+          <text x="20" y="34" font-family="system-ui, sans-serif" font-size="14" fill="#0d1b2e">Bypass ratio = air around the core ÷ air through the core</text>
+          <rect x="20" y="60" width="520" height="34" rx="6" fill="#1f6fd1"/>
+          <text x="30" y="82" font-family="system-ui, sans-serif" font-size="13" fill="#fff">Bypass air: most of the mass flow</text>
+          <rect x="20" y="108" width="120" height="34" rx="6" fill="#f97316"/>
+          <text x="30" y="130" font-family="system-ui, sans-serif" font-size="13" fill="#fff">Core air</text>
+          <text x="20" y="176" font-family="system-ui, sans-serif" font-size="13" fill="#5b6b82">Illustrative only: bar lengths are not to scale.</text>
+        </svg>
+        <p>The bypass ratio is the mass of air that goes around the core divided by the mass that goes through it. Higher ratios generally mean a larger, quieter fan and better fuel use, because the fan adds thrust without much extra fuel. This is why large airliner engines have very large fans.</p>
+        <p class="src">Source: <a href="https://www.grc.nasa.gov/www/K-12/BGP/turbfan.html" target="_blank" rel="noopener">NASA Glenn Beginner's Guide: turbofan</a></p>
+      </article>
+
+      <article class="article">
+        <h3>3. Why parts are checked under load</h3>
+        <svg viewBox="0 0 760 200" role="img" aria-label="Load scale from pass to fail">
+          <rect x="0" y="0" width="760" height="200" fill="#f3f8ff"/>
+          <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".5" stop-color="#16a34a"/><stop offset=".8" stop-color="#f59e0b"/><stop offset="1" stop-color="#dc2626"/></linearGradient></defs>
+          <rect x="30" y="70" width="700" height="26" rx="8" fill="url(#lg)"/>
+          <g font-family="system-ui, sans-serif" font-size="13" fill="#0d1b2e">
+            <text x="30" y="60">0%</text><text x="330" y="60">70% (pass limit)</text><text x="550" y="60">90% (check limit)</text><text x="660" y="60">100%</text>
+            <text x="30" y="130">Pass: comfortably below the allowable load</text>
+            <text x="30" y="152">Check: close to the limit, inspect more often</text>
+            <text x="30" y="174">Fail: above the limit, the part would be replaced or redesigned</text>
+          </g>
+        </svg>
+        <p>Rotating parts feel large centrifugal forces. Their stress is roughly density × (rotational speed × radius)², so it grows with the square of speed. Hot parts such as turbine blades are limited by temperature. The simulator's load test uses simplified versions of these ideas to rank every part against an allowable level.</p>
+        <p class="src">Simplified formula. Real limits come from materials data and engineering standards.</p>
+      </article>
+
+      <article class="article">
+        <h3>4. What "remaining life" means</h3>
+        <svg viewBox="0 0 760 200" role="img" aria-label="Health bands by cycles remaining">
+          <rect x="0" y="0" width="760" height="200" fill="#f3f8ff"/>
+          <rect x="30" y="70" width="700" height="26" rx="8" fill="#e5e7eb"/>
+          <rect x="30" y="70" width="530" height="26" rx="8" fill="#16a34a" opacity=".85"/>
+          <rect x="30" y="70" width="158" height="26" rx="8" fill="#f59e0b" opacity=".95"/>
+          <g font-family="system-ui, sans-serif" font-size="13" fill="#0d1b2e">
+            <text x="30" y="60">0</text><text x="30" y="62"></text>
+            <text x="250" y="60">30 cycles</text><text x="470" y="60">80 cycles</text><text x="660" y="60">125 cycles</text>
+            <text x="30" y="130">Red zone (under 30 cycles) is shown as maintain soon.</text>
+            <text x="30" y="152">Amber (30 to 80) is watch. Green (over 80) is healthy.</text>
+            <text x="30" y="174">Predictions are capped at 125 because early life looks similar.</text>
+          </g>
+        </svg>
+        <p>Remaining useful life (RUL) is the number of operating cycles an engine is expected to run before it needs maintenance. The prediction models in this project learn from simulated engines that ran to failure. A prediction is only as good as its test error, so the health bands are guides, not guarantees.</p>
+        <p class="src">Data: <a href="https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data" target="_blank" rel="noopener">NASA CMAPSS Jet Engine Simulated Data</a></p>
+      </article>
+    </div>
+
+    <h3 class="learn-sub">Further reading and sources</h3>
+    <ul class="links">
+      <li><a href="https://www.grc.nasa.gov/www/K-12/BGP/turbfan.html" target="_blank" rel="noopener">NASA Glenn: Beginner's Guide to Propulsion, turbofan</a></li>
+      <li><a href="https://www.grc.nasa.gov/www/K-12/UEET/StudentSite/engines.html" target="_blank" rel="noopener">NASA Glenn: Engines student site</a></li>
+      <li><a href="https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data" target="_blank" rel="noopener">NASA: CMAPSS Jet Engine Simulated Data</a> (check the licence on this page before reuse)</li>
+      <li><a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>: search for "turbofan" to find photographs. Check each image's licence before use.</li>
+    </ul>
+    <p class="src">Citation for the C-MAPSS data: A. Saxena, K. Goebel, D. Simon and N. Eklund, "Damage propagation modeling for aircraft engine run-to-failure simulation", PHM 2008.</p>
+  </div>
+</section>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+// ============================================================
+// Real airports (approximate public coordinates, elevation in metres)
+// ============================================================
+const AIRPORTS = {
+  LHR: { name: "London Heathrow", lat: 51.4700, lon: -0.4543, elev: 25 },
+  CDG: { name: "Paris Charles de Gaulle", lat: 49.0097, lon: 2.5479, elev: 119 },
+  JFK: { name: "New York JFK", lat: 40.6413, lon: -73.7781, elev: 4 },
+  DXB: { name: "Dubai International", lat: 25.2532, lon: 55.3657, elev: 19 },
+  SIN: { name: "Singapore Changi", lat: 1.3644, lon: 103.9915, elev: 7 },
+  HND: { name: "Tokyo Haneda", lat: 35.5494, lon: 139.7798, elev: 6 },
+  LAX: { name: "Los Angeles", lat: 33.9416, lon: -118.4085, elev: 38 },
+  SYD: { name: "Sydney Kingsford Smith", lat: -33.9399, lon: 151.1753, elev: 6 },
+};
+
+// ============================================================
+// Illustrative aircraft: generic twin-engine airliner (SI units)
+// ============================================================
+const AC = {
+  OEW: 42000,        // operating empty mass, kg
+  payload: 8000,     // kg
+  fuel0: 20000,      // kg
+  S: 122,            // wing area, m^2
+  CD0: 0.022,        // zero-lift drag coefficient
+  K: 0.045,          // induced drag factor
+  CL_to: 1.2,        // lift coefficient at rotation
+  thrustPerEngine: 120000, // N at sea level, max
+  tsfc: 1.7e-5,      // kg fuel per N per second (about 0.6 lb/lbf/h)
+  cruiseAlt: 11000,  // m (about 36,000 ft)
+  cruiseSpeed: 230,  // m/s true-ish target (about 450 kt)
+};
+const G = 9.80665, R_EARTH = 6371000, RHO0 = 1.225;
+
+// ISA standard atmosphere up to 20 km
+function isa(h) {
+  const T = 288.15 - 0.0065 * h;
+  const p = 101325 * Math.pow(T / 288.15, 5.2559);
+  const rho = p / (287.05 * T);
+  return { rho, sigma: rho / RHO0 };
+}
+
+// Great-circle helpers
+function toRad(d) { return d * Math.PI / 180; }
+function toDeg(r) { return r * 180 / Math.PI; }
+function gcDistance(a, b) {
+  const p1 = toRad(a.lat), p2 = toRad(b.lat), dl = toRad(b.lon - a.lon);
+  const c = Math.acos(Math.min(1, Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dl)));
+  return c; // central angle (rad)
+}
+function gcPoint(a, b, f) {
+  const d = gcDistance(a, b);
+  if (d < 1e-9) return { lat: a.lat, lon: a.lon };
+  const p1 = toRad(a.lat), l1 = toRad(a.lon), p2 = toRad(b.lat), l2 = toRad(b.lon);
+  const A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+  const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2);
+  const y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2);
+  const z = A * Math.sin(p1) + B * Math.sin(p2);
+  return { lat: toDeg(Math.atan2(z, Math.hypot(x, y))), lon: toDeg(Math.atan2(y, x)) };
+}
+function bearing(a, b) {
+  const p1 = toRad(a.lat), p2 = toRad(b.lat), dl = toRad(b.lon - a.lon);
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+// ============================================================
+// Engine health (from the trained model): lowers available thrust a little
+// ============================================================
+let ENGINES = [];
+let engineHealth = 125;
+const healthFactor = () => 0.9 + 0.1 * Math.min(engineHealth, 125) / 125;
+
+// ============================================================
+// Flight state and physics
+// ============================================================
+const flight = {
+  running: false, phase: "Ready", t: 0, s: 0, alt: 0, v: 0, vs: 0,
+  fuel: AC.fuel0, onGround: true, rotated: false, throttle: 0, thrust: 0,
+  power: 0, maxAlt: 0, from: null, to: null, D: 1, fuel0: AC.fuel0, landedAt: null,
+};
+let speedMult = 60;
+
+function resetFlight() {
+  const from = AIRPORTS[document.getElementById("from").value];
+  const to = AIRPORTS[document.getElementById("to").value];
+  Object.assign(flight, {
+    running: false, phase: "Ready", t: 0, s: 0, alt: from.elev, v: 0, vs: 0,
+    fuel: AC.fuel0, onGround: true, rotated: false, throttle: 0, thrust: 0, power: 0,
+    maxAlt: from.elev, from, to, D: R_EARTH * gcDistance(from, to), fuel0: AC.fuel0, landedAt: null,
+  });
+  setPhase("Ready");
+}
+
+function setPhase(p) {
+  flight.phase = p;
+  const el = document.getElementById("phase");
+  el.textContent = p;
+}
+
+// One physics step of dt seconds
+function step(dt) {
+  const mass = AC.OEW + AC.payload + flight.fuel;
+  const W = mass * G;
+  const { rho, sigma } = isa(Math.max(flight.alt, 0));
+  const Tmax = 2 * AC.thrustPerEngine * Math.pow(sigma, 0.75) * healthFactor();
+  const q = 0.5 * rho * flight.v * flight.v;
+  const remaining = flight.D - flight.s;
+  const elevFrom = flight.from.elev;
+
+  if (flight.phase === "Takeoff roll" || flight.phase === "Rotate") {
+    // Ground roll: full thrust, rolling friction
+    const Vr = Math.sqrt(2 * W / (RHO0 * AC.S * AC.CL_to));
+    flight.throttle = 1;
+    const thrust = Tmax;
+    const drag = q * AC.S * AC.CD0;
+    const lift = flight.rotated ? q * AC.S * AC.CL_to : 0;
+    const friction = 0.02 * Math.max(W - lift, 0);
+    const a = (thrust - drag - friction) / mass;
+    flight.v += a * dt;
+    flight.s += flight.v * dt;
+    flight.thrust = thrust;
+    if (!flight.rotated && flight.v >= Vr) { flight.rotated = true; setPhase("Rotate"); }
+    if (flight.rotated && lift >= W) {
+      flight.onGround = false; flight.alt = elevFrom; setPhase("Climb");
+    }
+    flight.fuel -= AC.tsfc * flight.thrust * dt;
+    flight.power = flight.thrust * flight.v;
+    return;
+  }
+
+  if (flight.phase === "Landed") {
+    // Braking after touchdown
+    flight.throttle = 0; flight.thrust = 0;
+    flight.v = Math.max(0, flight.v - 3.5 * dt);
+    flight.s = Math.min(flight.D, flight.s + flight.v * dt);
+    flight.power = 0;
+    return;
+  }
+
+  // Airborne: choose a vertical speed target by phase
+  let vsTarget, vTarget;
+  if (flight.phase === "Climb") {
+    vsTarget = flight.alt < AC.cruiseAlt - 300 ? 12 : 0;
+    vTarget = 185;
+    if (flight.alt >= AC.cruiseAlt - 300) setPhase("Cruise");
+  } else if (flight.phase === "Cruise") {
+    vsTarget = 0; vTarget = AC.cruiseSpeed;
+    const descentDist = (flight.alt + 0) * 19 + 25000; // about 3 degree path plus a buffer
+    if (remaining <= descentDist) setPhase("Descent");
+  } else {
+    // Descent and approach
+    if (flight.alt > 1200) { vsTarget = -6; vTarget = 150; }
+    else { vsTarget = -3; vTarget = 75; setPhase("Approach"); }
+  }
+
+  const v = Math.max(flight.v, 30);
+  const D = q * AC.S * (AC.CD0 + AC.K * Math.pow(W / Math.max(q * AC.S, 1), 2));
+  // Throttle: set thrust for the commanded climb rate and speed hold
+  const gammaTerm = W * flight.vs / v;
+  let thrustCmd = D + gammaTerm + 0.2 * mass * (vTarget - flight.v);
+  if (flight.phase === "Descent" || flight.phase === "Approach") thrustCmd = Math.max(thrustCmd, 0.05 * Tmax);
+  let thrust = Math.min(Math.max(thrustCmd, 0.05 * Tmax), Tmax);
+  flight.throttle = thrust / Tmax;
+
+  // Vertical speed follows target with a lag (about 3 seconds)
+  flight.vs += (vsTarget - flight.vs) * Math.min(1, dt / 3);
+  // Horizontal acceleration from excess energy
+  const a = (thrust - D - W * (flight.vs / v)) / mass;
+  flight.v = Math.max(0, flight.v + a * dt);
+  flight.s += flight.v * dt;
+  flight.alt += flight.vs * dt;
+  flight.thrust = thrust;
+  flight.power = thrust * flight.v;
+  flight.fuel -= AC.tsfc * thrust * dt;
+  flight.maxAlt = Math.max(flight.maxAlt, flight.alt);
+
+  // Touchdown
+  if (flight.alt <= elevFrom) {
+    flight.alt = elevFrom; flight.vs = 0;
+    if (flight.s >= flight.D - 2000) {
+      setPhase("Landed");
+      flight.landedAt = flight.t;
+      recordFlight();
+    }
+  }
+}
+
+// ============================================================
+// Test flight log (kept in this browser)
+// ============================================================
+const LOG_KEY = "skyline_test_flights";
+function loadLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch { return []; } }
+function recordFlight() {
+  const log = loadLog();
+  log.unshift({
+    route: `${flight.from.name.split(" ")[0]} (${document.getElementById("from").value}) → ${document.getElementById("to").value}`,
+    duration: flight.t,
+    maxAlt: flight.maxAlt,
+    fuelUsed: flight.fuel0 - flight.fuel,
+    engine: document.getElementById("engine").value,
+    health: engineHealth,
+    distanceKm: flight.s / 1000,
+  });
+  localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(0, 20)));
+  renderLog();
+}
+function renderLog() {
+  const body = document.getElementById("log");
+  const log = loadLog();
+  if (!log.length) { body.innerHTML = `<tr><td colspan="5" class="note">No test flights yet. Complete a flight to record one.</td></tr>`; return; }
+  body.innerHTML = log.map((f) => `<tr>
+      <td>${f.route}</td>
+      <td>${fmtTime(f.duration)}</td>
+      <td>${Math.round(f.maxAlt * 3.28084).toLocaleString("en-GB")} ft</td>
+      <td>${Math.round(f.fuelUsed).toLocaleString("en-GB")} kg</td>
+      <td>${f.engine}</td></tr>`).join("");
+}
+
+// ============================================================
+// Formatting helpers
+// ============================================================
+function fmtTime(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+  return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
+}
+const kt = (ms) => Math.round(ms * 1.94384);
+const ft = (m) => Math.round(m * 3.28084);
+
+// ============================================================
+// Map (equirectangular, route and aircraft)
+// ============================================================
+const mapCanvas = document.getElementById("map");
+const mctx = mapCanvas.getContext("2d");
+function resizeMap() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = mapCanvas.clientWidth, h = mapCanvas.clientHeight;
+  mapCanvas.width = Math.round(w * dpr); mapCanvas.height = Math.round(h * dpr);
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function proj(lat, lon) {
+  const w = mapCanvas.clientWidth, h = mapCanvas.clientHeight;
+  return [(lon + 180) / 360 * w, (90 - lat) / 180 * h];
+}
+function drawMap() {
+  const w = mapCanvas.clientWidth, h = mapCanvas.clientHeight;
+  mctx.clearRect(0, 0, w, h);
+  mctx.strokeStyle = "#c9dcf7"; mctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 30) { const [x] = proj(0, lon); mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, h); mctx.stroke(); }
+  for (let lat = -60; lat <= 60; lat += 30) { const [, y] = proj(lat, 0); mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(w, y); mctx.stroke(); }
+  const from = flight.from || AIRPORTS.LHR, to = flight.to || AIRPORTS.JFK;
+  // route
+  mctx.strokeStyle = "#1f6fd1"; mctx.lineWidth = 2; mctx.setLineDash([5, 5]);
+  mctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const p = gcPoint(from, to, i / 80); const [x, y] = proj(p.lat, p.lon);
+    i === 0 ? mctx.moveTo(x, y) : mctx.lineTo(x, y);
+  }
+  mctx.stroke(); mctx.setLineDash([]);
+  // airports
+  for (const ap of [AIRPORTS[document.getElementById("from").value], AIRPORTS[document.getElementById("to").value]]) {
+    const [x, y] = proj(ap.lat, ap.lon);
+    mctx.fillStyle = "#0b3a7a"; mctx.beginPath(); mctx.arc(x, y, 4, 0, Math.PI * 2); mctx.fill();
+  }
+  // aircraft
+  const f = Math.min(1, flight.s / Math.max(flight.D, 1));
+  const p = gcPoint(from, to, f); const [ax, ay] = proj(p.lat, p.lon);
+  mctx.fillStyle = "#1f6fd1"; mctx.beginPath(); mctx.arc(ax, ay, 6, 0, Math.PI * 2); mctx.fill();
+  mctx.strokeStyle = "#fff"; mctx.lineWidth = 2; mctx.stroke();
+  mctx.fillStyle = "#5b6b82"; mctx.font = "12px system-ui, sans-serif";
+  mctx.fillText("Equirectangular grid, route only", 8, h - 8);
+}
+
+// ============================================================
+// Engine viewer (three.js)
+// ============================================================
+const canvas = document.getElementById("engineView");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1a2c);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x202632, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(4, 6, 3); scene.add(sun);
+const rotor = new THREE.Group(); scene.add(rotor);
+let model = null;
+const parts = [];           // { name, category, mesh }
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let selected = null;
+const HEALTH_HEX = [0x1a9e5c, 0xe89a0c, 0xd63b2f];
+
+function categoryOf(rawName) {
+  const name = rawName.replace(/_/g, " ");   // exporter writes underscores
+  const rules = [
+    [/^Fan blade/, "Fan blades"], [/^Spinner/, "Spinner"], [/^Fan hub/, "Fan hub"],
+    [/^Intake lip/, "Intake lip"], [/^Nacelle/, "Nacelle"], [/^Core casing/, "Core casing"],
+    [/^Combustor/, "Combustor"], [/^HPC blade/, "Compressor blades"], [/^HPC disk/, "Compressor disks"],
+    [/^HPT blade/, "Turbine blades"], [/^HPT disk/, "Turbine disks"], [/^Exhaust plug/, "Exhaust plug"], [/^Pylon/, "Pylon"],
+  ];
+  for (const [re, cat] of rules) if (re.test(name)) return cat;
+  return "Other";
+}
+
+function nameUp(o) { // walk up to a node with a name we recognise
+  let cur = o;
+  while (cur) { if (cur.name && categoryOf(cur.name) !== "Other") return cur; cur = cur.parent; }
+  return o;
+}
+
+function loadModel() {
+  new GLTFLoader().load("turbofan.glb", (gltf) => {
+    model = gltf.scene;
+    const spinning = [];
+    model.traverse((o) => {
+      if (/^(Plane|Floor)/i.test(o.name)) { o.visible = false; return; }  // build-scene floor, not part of the engine
+      if (o.isMesh) {
+        o.material = o.material.clone();
+        const named = nameUp(o);
+        const name = named.name || o.name || "Part";
+        parts.push({ name, category: categoryOf(name), mesh: o });
+        if (/blade|spinner|disk|hub/i.test(name)) spinning.push(o);
+      }
+    });
+    model.updateMatrixWorld(true);
+    scene.add(model);
+    for (const o of spinning) rotor.attach(o);
+    populatePartSelect();
+    refreshCategoryRatios();
+    applyColours();
+    prepareExplode();
+    resetView(true);
+  });
+}
+
+function populatePartSelect() {
+  const sel = document.getElementById("partSelect");
+  const names = [...new Set(parts.map((p) => p.name))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  sel.innerHTML = `<option value="">All parts (${parts.length} pieces)</option>` +
+    names.map((n) => `<option value="${n}">${n} · ${categoryOf(n)}</option>`).join("");
+}
+
+function healthBand(pred) { return pred >= 80 ? 0 : pred >= 30 ? 1 : 2; }
+
+// Colour per component type
+const CAT_COLOUR = {
+  "Fan blades": 0x3b82f6, "Spinner": 0xe5e7eb, "Fan hub": 0x94a3b8, "Intake lip": 0xcbd5e1,
+  "Nacelle": 0x1e3a8a, "Core casing": 0x64748b, "Combustor": 0xf97316, "Compressor blades": 0x06b6d4,
+  "Compressor disks": 0x0e7490, "Turbine blades": 0xef4444, "Turbine disks": 0xb91c1c,
+  "Exhaust plug": 0x7c3aed, "Pylon": 0x475569, "Other": 0x9ca3af,
+};
+// Plain-language explanation of what load does to each component
+const WHAT_HAPPENS = {
+  "Fan blades": "Spin-up pulls the blades outward. Centrifugal stress grows with the square of rotor speed, so it peaks at full thrust.",
+  "Spinner": "Guides air into the fan. Its load is mostly aerodynamic and low.",
+  "Fan hub": "Holds the fan blade roots, so it carries the combined centrifugal load of all the blades.",
+  "Intake lip": "Takes air in smoothly. It sees the highest inlet airflow and must resist ice and debris.",
+  "Nacelle": "Houses the engine and sets the airflow path. Its load is low and mostly structural.",
+  "Core casing": "Contains the hot core. It warms with thrust and is cooled by the bypass air.",
+  "Combustor": "Burns fuel at high temperature. Liner temperature rises directly with thrust.",
+  "Compressor blades": "Compress the air. Centrifugal stress and air loads both rise with rotor speed.",
+  "Compressor disks": "Carry the compressor blades and see centrifugal stress from rotor speed.",
+  "Turbine blades": "Sit in the hot gas stream. Temperature is the main limit, with rotation stress added.",
+  "Turbine disks": "Hold the turbine blades at high speed and high temperature.",
+  "Exhaust plug": "Shapes the exhaust. Temperature and pressure rise with thrust.",
+  "Pylon": "Carries the engine load to the wing. Its load changes with thrust and vibration.",
+  "Other": "Not classified.",
+};
+const YIELD = { ti: 880e6, ni: 1000e6 };   // approximate yield strength, Pa
+function centrifugal(rho, yieldPa, radius, omega) { return rho * Math.pow(omega * radius, 2) / yieldPa; }
+function healthAllow() { return 0.85 + 0.15 * Math.min(engineHealth, 125) / 125; }
+// Load ratio: 1.0 means the estimated load equals the allowable limit
+function categoryStress(cat, tf) {
+  const rpm = 0.5 + 0.5 * tf;
+  let r;
+  switch (cat) {
+    case "Fan blades": r = centrifugal(4500, YIELD.ti, 1.0, 314 * rpm); break;
+    case "Fan hub": r = centrifugal(8200, YIELD.ni, 0.3, 314 * rpm); break;
+    case "Compressor blades": r = centrifugal(4500, YIELD.ti, 0.6, 502 * rpm); break;
+    case "Compressor disks": r = centrifugal(8200, YIELD.ni, 0.3, 502 * rpm); break;
+    case "Turbine disks": r = centrifugal(8200, YIELD.ni, 0.5, 408 * rpm); break;
+    case "Turbine blades":
+    case "Combustor": r = (500 + 1100 * tf) / 1900; break;   // temperature-limited, cooled parts allowable about 1900 K
+    default: r = 0.1 + 0.3 * tf;
+  }
+  return r / healthAllow();
+}
+function statusOf(r) { return r < 0.7 ? "PASS" : r < 0.9 ? "CHECK" : "FAIL"; }
+const RATIO_STOPS = [[0, 0x2563eb], [0.5, 0x16a34a], [0.8, 0xf59e0b], [1.0, 0xdc2626]];
+function ratioColour(r) {
+  for (let i = 0; i < RATIO_STOPS.length - 1; i++) {
+    const [a, ca] = RATIO_STOPS[i], [b, cb] = RATIO_STOPS[i + 1];
+    if (r <= b) {
+      const t = Math.max(0, Math.min(1, (r - a) / (b - a)));
+      return new THREE.Color(ca).lerp(new THREE.Color(cb), t);
+    }
+  }
+  return new THREE.Color(RATIO_STOPS[RATIO_STOPS.length - 1][1]);
+}
+let colourMode = "component";
+let catRatios = {};
+function refreshCategoryRatios() {
+  const tf = Math.min(1, flight.thrust / (2 * AC.thrustPerEngine));
+  catRatios = {};
+  for (const p of parts) if (!(p.category in catRatios)) catRatios[p.category] = categoryStress(p.category, tf);
+}
+function applyColours() {
+  const band = healthBand(engineHealth);
+  for (const p of parts) {
+    const m = p.mesh.material;
+    if (colourMode === "stress") {
+      m.color.copy(ratioColour(catRatios[p.category] ?? 0));
+      m.emissive.setHex(0x000000); m.emissiveIntensity = 0;
+    } else if (colourMode === "health") {
+      m.color.setHex(CAT_COLOUR[p.category]);
+      m.emissive.setHex(HEALTH_HEX[band]); m.emissiveIntensity = 0.25;
+    } else {
+      m.color.setHex(CAT_COLOUR[p.category]);
+      m.emissive.setHex(0x000000); m.emissiveIntensity = 0;
+    }
+  }
+  if (selected) highlightSelected();
+}
+function highlightSelected() {
+  for (const p of parts) if (p.name === selected) { p.mesh.material.emissive.setHex(0xffffff); p.mesh.material.emissiveIntensity = 0.45; }
+}
+
+// Smooth camera moves
+let camGoal = null;
+function setGoal(target, dist) {
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camGoal = { target: target.clone(), pos: target.clone().add(dir.multiplyScalar(dist)) };
+}
+function zoomBy(f) {
+  const off = camera.position.clone().sub(controls.target).multiplyScalar(f);
+  camGoal = { target: controls.target.clone(), pos: controls.target.clone().add(off) };
+}
+function engineBox() { const box = new THREE.Box3(); for (const p of parts) box.expandByObject(p.mesh); return box; }
+let homeDist = 1;
+function frameDistance(d) {
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camGoal = { target: controls.target.clone(), pos: controls.target.clone().add(dir.multiplyScalar(d)) };
+}
+function resetView(instant = false) {
+  if (!parts.length) return;
+  const box = engineBox();
+  const size = box.getSize(new THREE.Vector3()).length();
+  const c = box.getCenter(new THREE.Vector3());
+  const goal = { target: c, pos: c.clone().add(new THREE.Vector3(size * 0.55, size * 0.25, size * 0.6)) };
+  homeDist = goal.pos.distanceTo(goal.target);
+  camera.near = size / 100; camera.far = size * 20; camera.updateProjectionMatrix();
+  if (instant) { controls.target.copy(goal.target); camera.position.copy(goal.pos); camGoal = null; }
+  else camGoal = goal;
+}
+
+function selectPart(name) {
+  selected = name || null;
+  applyColours();
+  const info = document.getElementById("partInfo");
+  if (!selected) { info.textContent = "Click a part in the model or choose one from the list."; return; }
+  const match = parts.find((p) => p.name === selected);
+  if (!match) return;
+  document.getElementById("partSelect").value = selected;
+  const r = catRatios[match.category] ?? 0;
+  info.innerHTML = `<b>${selected}</b> · ${match.category}<br>
+    Under current load: <b>${Math.round(r * 100)}%</b> of allowable · <b>${statusOf(r)}</b><br>
+    ${WHAT_HAPPENS[match.category] || ""}<br>
+    <small>Load values are estimates from rotor speed, thrust and engine health. Per-part sensor data is not in the training dataset.</small>`;
+  const box = new THREE.Box3().setFromObject(match.mesh);
+  const size = box.getSize(new THREE.Vector3()).length();
+  setGoal(box.getCenter(new THREE.Vector3()), Math.max(size * 3, 0.6));
+}
+
+// Pull-apart view: each component moves along the engine axis and/or away from it
+const EXPLODE = {   // [axial factor, radial factor]
+  "Fan blades": [0.25, 0.9], "Spinner": [1.0, 0], "Fan hub": [0.5, 0], "Intake lip": [0.7, 0.2],
+  "Nacelle": [0.2, 1.0], "Core casing": [0.2, 0.7], "Combustor": [0, 0.6],
+  "Compressor blades": [0.4, 0.5], "Compressor disks": [0.6, 0], "Turbine blades": [0.3, 0.6],
+  "Turbine disks": [0.5, 0], "Exhaust plug": [0.9, 0], "Pylon": [0, 1.0], "Other": [0.2, 0.3],
+};
+let explodeCur = 0, explodeTarget = 0;
+function prepareExplode() {
+  const box = engineBox();
+  const size = box.getSize(new THREE.Vector3()).length();
+  const c = box.getCenter(new THREE.Vector3());
+  const q = new THREE.Quaternion();
+  for (const p of parts) {
+    const w = p.mesh.getWorldPosition(new THREE.Vector3());
+    const [ax, rad] = EXPLODE[p.category] || EXPLODE.Other;
+    const axial = new THREE.Vector3(Math.sign(w.x - c.x) || 1, 0, 0).multiplyScalar(ax);
+    let radial = new THREE.Vector3(0, w.y - c.y, w.z - c.z);
+    radial = radial.length() > 1e-3 ? radial.normalize() : new THREE.Vector3(0, 1, 0);
+    const dirWorld = axial.add(radial.multiplyScalar(rad)).multiplyScalar(size * 0.22);
+    // express the offset in the part's parent frame, so it moves with the rotor
+    p.mesh.parent.getWorldQuaternion(q);
+    p.offset = dirWorld.applyQuaternion(q.invert());
+    p.base = p.mesh.position.clone();
+  }
+}
+function applyExplode() {
+  for (const p of parts) {
+    if (!p.base) continue;
+    p.mesh.position.copy(p.base).addScaledVector(p.offset, explodeCur);
+  }
+}
+
+// Load test: every part checked at 100% thrust against its limit
+function runLoadTest() {
+  const rows = parts.map((p) => ({ name: p.name, cat: p.category, r: categoryStress(p.category, 1) }));
+  const byCat = {};
+  for (const row of rows) {
+    const c = (byCat[row.cat] = byCat[row.cat] || { n: 0, max: 0 });
+    c.n++; c.max = Math.max(c.max, row.r);
+  }
+  const catRows = Object.entries(byCat).sort((a, b) => b[1].max - a[1].max).map(([c, v]) =>
+    `<tr><td>${c}</td><td>${v.n}</td><td>${Math.round(v.max * 100)}%</td><td class="st ${statusOf(v.max)}">${statusOf(v.max)}</td></tr>`).join("");
+  const partRows = rows.map((row) =>
+    `<tr><td>${row.name}</td><td>${row.cat}</td><td>${Math.round(row.r * 100)}%</td><td class="st ${statusOf(row.r)}">${statusOf(row.r)}</td></tr>`).join("");
+  document.getElementById("loadReport").innerHTML = `
+    <h3>Load test at 100% thrust · engine ${document.getElementById("engine").value} (life ${Math.round(engineHealth)} cycles)</h3>
+    <table><thead><tr><th>Component</th><th>Parts</th><th>Peak load</th><th>Result</th></tr></thead><tbody>${catRows}</tbody></table>
+    <details><summary>All ${rows.length} parts</summary><div class="scroll"><table><thead><tr><th>Part</th><th>Component</th><th>Load</th><th>Result</th></tr></thead><tbody>${partRows}</tbody></table></div></details>
+    <p class="note">Estimates only. This is a simplified check, not a certified test.</p>`;
+}
+
+document.getElementById("colourMode").addEventListener("change", (e) => { colourMode = e.target.value; refreshCategoryRatios(); applyColours(); });
+document.getElementById("zoomIn").addEventListener("click", () => zoomBy(0.7));
+document.getElementById("zoomOut").addEventListener("click", () => zoomBy(1.4));
+document.getElementById("resetView").addEventListener("click", () => resetView());
+document.getElementById("loadTest").addEventListener("click", runLoadTest);
+document.getElementById("explode").addEventListener("input", (e) => {
+  const v = Number(e.target.value) / 100;
+  explodeTarget = v;
+  frameDistance(homeDist * (1 + 0.9 * v));   // pull back so the separated parts stay in view
+});
+
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(parts.map((p) => p.mesh), false);
+  if (hits.length) {
+    const hit = parts.find((p) => p.mesh === hits[0].object);
+    if (hit) selectPart(hit.name);
+  }
+});
+document.getElementById("partSelect").addEventListener("change", (e) => selectPart(e.target.value));
+document.getElementById("clearPart").addEventListener("click", () => selectPart(""));
+
+function resizeEngine() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+// ============================================================
+// Controls and UI
+// ============================================================
+function fillSelect(id, items) {
+  document.getElementById(id).innerHTML = items.map((c) => `<option value="${c}">${c} · ${AIRPORTS[c].name}</option>`).join("");
+}
+function setupUI() {
+  const codes = Object.keys(AIRPORTS);
+  fillSelect("from", codes); fillSelect("to", codes);
+  document.getElementById("from").value = "LHR";
+  document.getElementById("to").value = "JFK";
+  document.getElementById("engine").innerHTML = ENGINES.map((e) => `<option value="${e.engine}">Engine ${e.engine} · life ${Math.round(e.pred)}</option>`).join("");
+  const first = ENGINES[0]; if (first) { engineHealth = first.pred; }
+}
+
+document.getElementById("engine").addEventListener("change", (e) => {
+  const row = ENGINES.find((r) => String(r.engine) === e.target.value);
+  if (row) { engineHealth = row.pred; refreshCategoryRatios(); applyColours(); selectPart(selected); }
+});
+document.getElementById("from").addEventListener("change", () => { if (document.getElementById("from").value === document.getElementById("to").value) document.getElementById("to").selectedIndex = (document.getElementById("to").selectedIndex + 1) % document.getElementById("to").options.length; resetFlight(); });
+document.getElementById("to").addEventListener("change", () => { if (document.getElementById("from").value === document.getElementById("to").value) document.getElementById("from").selectedIndex = (document.getElementById("from").selectedIndex + 1) % document.getElementById("from").options.length; resetFlight(); });
+document.getElementById("speed").addEventListener("change", (e) => { speedMult = Number(e.target.value); });
+document.getElementById("startBtn").addEventListener("click", () => {
+  if (flight.phase === "Landed") resetFlight();
+  if (flight.phase === "Ready") { setPhase("Takeoff roll"); }
+  flight.running = true;
+});
+document.getElementById("pauseBtn").addEventListener("click", () => { flight.running = false; });
+document.getElementById("resetBtn").addEventListener("click", () => resetFlight());
+
+function updateReadouts() {
+  const f = flight;
+  document.getElementById("alt").textContent = ft(f.alt).toLocaleString("en-GB") + " ft";
+  document.getElementById("ias").textContent = kt(f.v) + " kt";
+  document.getElementById("vs").textContent = Math.round(f.vs * 196.85) + " ft/min";
+  const hdg = f.from && f.to ? bearing(gcPoint(f.from, f.to, Math.min(1, f.s / f.D)), f.to) : 0;
+  document.getElementById("hdg").textContent = Math.round(hdg).toString().padStart(3, "0") + "°";
+  document.getElementById("thr").textContent = Math.round(f.throttle * 100) + "%";
+  document.getElementById("thrust").textContent = Math.round(f.thrust / 1000).toLocaleString("en-GB") + " kN";
+  document.getElementById("power").textContent = (f.power / 1e6).toFixed(1) + " MW";
+  document.getElementById("fuel").textContent = Math.round(f.fuel).toLocaleString("en-GB") + " kg";
+  document.getElementById("dist").textContent = Math.max(0, Math.round((f.D - f.s) / 1000)).toLocaleString("en-GB") + " km";
+  document.getElementById("clock").textContent = "Flight time " + fmtTime(f.t);
+}
+
+// ============================================================
+// Main loop: fixed physics step, rendering each frame
+// ============================================================
+const DT = 0.25;
+let lastFrame = performance.now();
+let acc = 0;
+let uiTimer = 0;
+const rpmPhase = { v: 0 };
+
+function frame(now) {
+  const real = Math.min((now - lastFrame) / 1000, 0.1);
+  lastFrame = now;
+  if (flight.running && flight.phase !== "Ready") {
+    acc += real * speedMult;
+    let steps = 0;
+    while (acc >= DT && steps < 800) {
+      step(DT); flight.t += DT; acc -= DT; steps++;
+      if (flight.phase === "Landed" && flight.v <= 0.5) { flight.running = false; break; }
+    }
+    if (steps >= 800) acc = 0;
+  }
+  // Fan spin follows thrust: idle turn plus more with thrust
+  const thrustFrac = Math.min(1, flight.thrust / (2 * AC.thrustPerEngine));
+  rpmPhase.v += real * (1.2 + 14 * thrustFrac);
+  rotor.rotation.x = rpmPhase.v;
+
+  if (Math.abs(explodeTarget - explodeCur) > 1e-4) {
+    explodeCur += (explodeTarget - explodeCur) * Math.min(1, real * 6);
+    applyExplode();
+  }
+  if (camGoal) {
+    controls.target.lerp(camGoal.target, 0.12);
+    camera.position.lerp(camGoal.pos, 0.12);
+    if (controls.target.distanceTo(camGoal.target) < 1e-4 && camera.position.distanceTo(camGoal.pos) < 1e-4) camGoal = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+
+  uiTimer += real;
+  if (uiTimer > 0.1) {
+    uiTimer = 0; updateReadouts(); drawMap();
+    refreshCategoryRatios();
+    if (colourMode !== "component") applyColours();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ============================================================
+// Start
+// ============================================================
+window.addEventListener("resize", () => { resizeEngine(); resizeMap(); drawMap(); });
+async function init() {
+  try {
+    const data = await (await fetch("engines.json")).json();
+    ENGINES = data.FD001 || [];
+  } catch (e) { console.error("No engine data", e); }
+  setupUI();
+  resizeEngine(); resizeMap();
+  resetFlight();
+  renderLog();
+  loadModel();
+  updateReadouts(); drawMap();
+  requestAnimationFrame((t) => { lastFrame = t; requestAnimationFrame(frame); });
+}
+init();
+</script>
+</body>
+</html>
